@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف الرقم السري (ذكي) - 0-9 مع إشارات ميسرة</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;  /* تصغير padding الجسم */
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .container {
+            background: white;
+            padding: 20px;  /* تصغير padding */
+            border-radius: 12px;  /* قليل أصغر */
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);  /* تصغير الظل */
+            width: 100%;
+            max-width: 400px;  /* تصغير max-width */
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;  /* تصغير margin */
+            flex-wrap: wrap;  /* للاستجابة في الموبايل */
+            gap: 10px;
+        }
+        h1 {
+            color: #333;
+            margin: 0;  /* إزالة margin الافتراضي */
+            font-size: 24px;  /* تصغير font-size ليكون سطر واحد */
+            flex: 1;
+            white-space: nowrap;  /* منع التفاف السطر */
+            overflow: hidden;
+            text-overflow: ellipsis;  /* إخفاء النص الزائد إذا لزم */
+        }
+        .secret-and-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;  /* تصغير gap */
+            margin-bottom: 15px;  /* تصغير margin */
+            flex-wrap: wrap;
+        }
+        .secret-display {
+            display: flex;
+            justify-content: center;
+            gap: 8px;  /* تصغير gap */
+            flex: 1;
+        }
+        .secret-box {
+            width: 45px;  /* تصغير حجم الصناديق */
+            height: 45px;
+            background: #e9ecef;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;  /* تصغير font */
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .secret-box.revealed {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        .toggle-btn, .reset-btn {
+            background: #ffa500;
+            color: white;
+            border: none;
+            padding: 6px 10px;  /* تصغير padding */
+            border-radius: 5px;
+            font-size: 11px;  /* تصغير font */
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-weight: bold;
+        }
+        .toggle-btn:hover, .reset-btn:hover {
+            background: #ff8c00;
+        }
+        .input-section {
+            margin-bottom: 15px;  /* تصغير margin */
+            position: relative;
+        }
+        .input-row {
+            display: flex;
+            justify-content: center;
+            gap: 8px;  /* تصغير gap */
+            margin-bottom: 10px;  /* تصغير margin */
+        }
+        input {
+            width: 45px;  /* تصغير حجم الإنبوت */
+            height: 45px;
+            text-align: center;
+            font-size: 18px;  /* تصغير font */
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+            direction: rtl;
+            readonly: true;
+            cursor: pointer;
+            autocomplete: off;
+        }
+        input.active {
+            border-color: #ff69b4;
+            background: #ffe6f0;
+            box-shadow: 0 0 4px rgba(255, 105, 180, 0.3);
+        }
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;  /* تصغير gap */
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        button {
+            background: #ff69b4;
+            color: white;
+            border: none;
+            padding: 10px 20px;  /* تصغير padding */
+            border-radius: 6px;
+            font-size: 14px;  /* تصغير font */
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-weight: bold;
+        }
+        button:hover:not(:disabled) {
+            background: #ff1493;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .reset-btn {
+            background: #6c757d;
+        }
+        .reset-btn:hover:not(:disabled) {
+            background: #5a6268;
+        }
+        .result {
+            font-size: 14px;  /* تصغير font */
+            font-weight: bold;
+            min-height: 20px;  /* تصغير height */
+            padding: 4px;  /* تصغير padding */
+            border-radius: 6px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .plus { color: #28a745; font-weight: bold; }
+        .minus { color: #fd7e14; font-weight: bold; }
+        .timer {
+            margin: 0;  /* إزالة margin */
+            font-size: 18px;  /* تصغير font */
+            color: #495057;
+            font-weight: bold;
+            padding: 8px;  /* تصغير padding */
+            background: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            min-width: 120px;  /* ضمان عرض كافٍ */
+            text-align: center;
+        }
+        .time-up { color: #dc3545; background: #f8d7da; border-color: #f5c6cb; }
+        .attempts-history {
+            margin-top: 15px;  /* تصغير margin */
+            text-align: right;
+            font-size: 12px;  /* تصغير font عام */
+            padding: 8px;  /* تصغير padding */
+            background: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+        .attempts-history h3 {
+            color: #333;
+            margin-bottom: 8px;  /* تصغير margin */
+            font-size: 14px;  /* تصغير font */
+        }
+        .attempt {
+            margin-bottom: 6px;  /* تصغير margin */
+            padding: 6px;  /* تصغير padding */
+            background: #ffffff;
+            border-radius: 5px;
+            border-left: 2px solid #ff69b4;  /* تصغير عرض الحد */
+            text-align: right;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .guess-text {
+            font-size: 14px;  /* تصغير font */
+            font-weight: bold;
+            color: #333;
+            background: #e9ecef;
+            padding: 3px 6px;  /* تصغير padding */
+            border-radius: 3px;
+        }
+        .result-small {
+            font-size: 12px;  /* تصغير font */
+            font-weight: bold;
+            display: flex;
+            gap: 0;
+            min-width: 50px;
+            justify-content: flex-end;
+        }
+        .result-small.empty {
+            color: #6c757d;
+            font-style: italic;
+        }
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;  /* تصغير gap */
+            max-width: 200px;
+            margin: 0;
+            position: absolute;
+            top: 70%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            cursor: move;
+            touch-action: none;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 5px;
+            border-radius: 8px;  /* تصغير border-radius */
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);  /* تصغير الظل */
+            opacity: 0;
+            visibility: hidden;
+        }
+        .number-pad button {
+            width: 45px;
+            height: 45px;
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 16px;  /* تصغير font */
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+        .number-pad button:hover {
+            background: #e9ecef;
+            border-color: #ff69b4;
+        }
+        .number-pad .delete-btn {
+            background: #dc3545;
+            color: white;
+        }
+        .number-pad .delete-btn:hover {
+            background: #c82333;
+        }
+        .number-pad .signal-btn {
+            background: #28a745;
+            color: white;
+        }
+        .number-pad .signal-btn:hover {
+            background: #218838;
+        }
+        .number-pad .clear-btn {
+            background: #6c757d;
+            color: white;
+        }
+        .number-pad .clear-btn:hover {
+            background: #5a6268;
+        }
+        .toggle-pad-btn {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 8px 16px;  /* تصغير padding */
+            border-radius: 6px;
+            font-size: 12px;  /* تصغير font */
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-weight: bold;
+        }
+        .toggle-pad-btn:hover {
+            background: #138496;
+        }
+        .feedback-input {
+            margin-bottom: 10px;  /* تصغير margin */
+        }
+        .feedback-input textarea {
+            width: 100%;
+            height: 50px;  /* تصغير height */
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            padding: 8px;  /* تصغير padding */
+            font-size: 16px;  /* تصغير font */
+            text-align: center;
+            direction: ltr;
+        }
+        #warning-message {
+            font-size: 12px;  /* تصغير font */
+            color: #dc3545;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 5px;
+            padding: 6px;  /* تصغير padding */
+            margin-top: 6px;
+            display: none;
+            text-align: center;
+        }
+        #warning-message.show {
+            display: block;
+        }
+
+        @media (min-width: 769px) {
+            .container {
+                max-width: 700px;  /* تصغير قليلاً */
+                width: 90%;
+                padding: 25px;  /* تصغير padding */
+            }
+            h1 {
+                font-size: 28px;  /* قليل أكبر للشاشات الكبيرة، لكن لا يزال موجز */
+            }
+            .secret-box, input {
+                width: 60px;  /* تصغير */
+                height: 60px;
+                font-size: 24px;
+            }
+            .secret-display, .input-row {
+                gap: 15px;  /* تصغير gap */
+            }
+            button {
+                padding: 12px 24px;
+                font-size: 16px;
+            }
+            .toggle-btn, .reset-btn, .toggle-pad-btn {
+                padding: 10px 14px;
+                font-size: 14px;
+            }
+            .result {
+                font-size: 16px;
+                padding: 6px;
+            }
+            .timer {
+                font-size: 20px;
+                padding: 10px;
+            }
+            .attempts-history {
+                font-size: 14px;
+                padding: 10px;
+            }
+            .attempts-history h3 {
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+            .attempt {
+                margin-bottom: 8px;
+                padding: 8px;
+                font-size: 14px;
+                border-left-width: 3px;
+            }
+            .guess-text {
+                font-size: 18px;
+                padding: 4px 8px;
+            }
+            .result-small {
+                font-size: 14px;
+                gap: 0;
+                min-width: 60px;
+            }
+            .number-pad {
+                max-width: 220px;
+                gap: 8px;
+                padding: 8px;
+            }
+            .number-pad button {
+                width: 50px;
+                height: 50px;
+                font-size: 18px;
+            }
+            .secret-and-toggle {
+                gap: 15px;
+            }
+            .buttons {
+                gap: 10px;
+            }
+            .feedback-input textarea {
+                font-size: 18px;
+                height: 60px;
+            }
+            #warning-message {
+                font-size: 14px;
+                padding: 8px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container { 
+                padding: 15px;  /* تصغير padding في الموبايل */
+                max-width: 100%;
+            }
+            .header {
+                flex-direction: column;  /* عمود في الموبايل إذا لم يتسع */
+                align-items: stretch;
+            }
+            h1 {
+                font-size: 20px;  /* تصغير في الموبايل */
+                white-space: normal;  /* السماح بالتفاف إذا لزم */
+            }
+            .buttons { 
+                flex-direction: column; 
+                align-items: center; 
+            }
+            input, .secret-box { 
+                width: 40px; 
+                height: 40px; 
+                font-size: 16px; 
+            }
+            button { 
+                width: 100%; 
+                max-width: 180px; 
+            }
+            .secret-and-toggle { 
+                flex-direction: column; 
+                gap: 8px; 
+            }
+            .number-pad { 
+                max-width: 160px;
+            }
+            .number-pad button { 
+                width: 38px; 
+                height: 38px; 
+                font-size: 14px; 
+            }
+            .attempts-history { 
+                font-size: 11px; 
+                padding: 6px; 
+            }
+            .attempts-history h3 { 
+                font-size: 13px; 
+            }
+            .attempt { 
+                padding: 5px; 
+            }
+            .guess-text {
+                font-size: 16px;
+                padding: 2px 4px; 
+            }
+            .result-small { 
+                font-size: 14px;
+                gap: 0; 
+                min-width: 45px;
+            }
+            .feedback-input textarea {
+                font-size: 14px;
+                height: 45px;
+            }
+            #warning-message {
+                font-size: 11px;
+                padding: 5px;
+            }
+            .timer {
+                font-size: 16px;  /* تصغير في الموبايل */
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>كشف الرقم السري (ذكي) - 0-9 مع إشارات ميسرة</h1>
+            <div id="timer" class="timer">الوقت المتبقي: 10:00</div>
+        </div>
+        
+        <div class="secret-and-toggle">
+            <button class="toggle-btn" onclick="toggleSecret()">إظهار/إخفاء</button>
+            <div>
+                <h3>الرقم السري الخاص بك:</h3>
+                <div class="input-row">
+                    <input type="text" id="userSecret4" placeholder="0" maxlength="1" readonly autocomplete="off">
+                    <input type="text" id="userSecret3" placeholder="0" maxlength="1" readonly autocomplete="off">
+                    <input type="text" id="userSecret2" placeholder="0" maxlength="1" readonly autocomplete="off">
+                    <input type="text" id="userSecret1" placeholder="0" maxlength="1" readonly autocomplete="off">
+                </div>
+                <button onclick="confirmSecret()" id="confirmBtn">تأكيد الرقم السري</button>
+            </div>
+            <button class="reset-btn" onclick="resetGame()">لعبة جديدة</button>
+        </div>
+        
+        <div class="input-section">
+            <h3>تخمين AI:</h3>
+            <div class="input-row">
+                <input type="text" id="aiGuess4" readonly>
+                <input type="text" id="aiGuess3" readonly>
+                <input type="text" id="aiGuess2" readonly>
+                <input type="text" id="aiGuess1" readonly>
+            </div>
+            
+            <div class="feedback-input">
+                <label for="feedback">استخدم + للرقم الصحيح في مكانه، - للرقم الصحيح في مكان خاطئ (أي عدد أو فارغ): مثل +++ للإشارة إلى 3 bulls</label>
+                <textarea id="feedback" placeholder="أكتب الإشارات هنا... (مثل +++ )" rows="2" onfocus="this.blur()"></textarea>
+                <div id="warning-message"></div>
+            </div>
+            
+            <button onclick="submitFeedback()">تحقق واستمر</button>
+            
+            <button class="toggle-pad-btn" onclick="toggleNumberPad()">🔢 إظهار/إخفاء لوحة الأرقام</button>
+            
+            <div id="result" class="result">انتظر تأكيد الرقم السري</div>
+            
+            <div class="number-pad" id="numberPad">
+                <button onclick="enterNumber(0)">0</button>
+                <button onclick="enterNumber(1)">1</button>
+                <button onclick="enterNumber(2)">2</button>
+                <button onclick="enterNumber(3)">3</button>
+                <button onclick="enterNumber(4)">4</button>
+                <button onclick="enterNumber(5)">5</button>
+                <button onclick="enterNumber(6)">6</button>
+                <button onclick="enterNumber(7)">7</button>
+                <button onclick="enterNumber(8)">8</button>
+                <button onclick="enterNumber(9)">9</button>
+                <button class="signal-btn" onclick="enterSignal('+')">+</button>
+                <button class="signal-btn" onclick="enterSignal('-')">-</button>
+                <button class="delete-btn" onclick="deleteNumber()">🗑️</button>
+                <button class="clear-btn" onclick="clearFeedback()">مسح</button>
+            </div>
+        </div>
+        
+        <div id="attempts-history" class="attempts-history">
+            <h3>تاريخ التخمينات الذكية (عدد التخمينات: 0):</h3>
+        </div>
+    </div>
+
+    <script>
+        // نفس السكريبت السابق دون تغيير (لأن الطلب يتعلق بالتصميم فقط)
+        let userSecret = [];
+        let secretConfirmed = false;
+        let attemptsCount = 0;
+        let attemptsHistory = [];
+        let secretVisible = false;
+        let timeLeft = 600;
+        let timerInterval;
+        let timerStarted = false;
+        let activeInput = null;
+        let isDragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+        let forbiddenDigits = new Set();
+        let possibleGuesses = [];
+        let initialGuessIndex = 0;
+        let padVisible = false;
+
+        function toggleNumberPad() {
+            const pad = document.getElementById('numberPad');
+            if (padVisible) {
+                pad.style.opacity = '0';
+                pad.style.visibility = 'hidden';
+            } else {
+                pad.style.opacity = '1';
+                pad.style.visibility = 'visible';
+            }
+            padVisible = !padVisible;
+        }
+
+        function validateFeedbackInput(inputText) {
+            const cleaned = inputText.replace(/\s/g, '');
+            return /^[+\-\s]*$/.test(cleaned) && cleaned.length <= 4;
+        }
+
+        function updateWarningMessage() {
+            const feedbackText = document.getElementById('feedback').value;
+            const warningDiv = document.getElementById('warning-message');
+
+            if (!validateFeedbackInput(feedbackText)) {
+                warningDiv.innerHTML = '⚠️ الإشارات يجب أن تكون فقط + أو - (أي عدد حتى 4، أو فارغ). لا تستخدم أحرف أو أرقام أخرى!';
+                warningDiv.classList.add('show');
+            } else {
+                warningDiv.classList.remove('show');
+            }
+        }
+
+        function enterSignal(signal) {
+            const textarea = document.getElementById('feedback');
+            textarea.value += signal;
+            updateWarningMessage();
+        }
+
+        function clearFeedback() {
+            document.getElementById('feedback').value = '';
+            updateWarningMessage();
+        }
+
+        function generateAllPossibilities() {
+            possibleGuesses = [];
+            for (let a = 0; a <= 9; a++) {
+                for (let b = 0; b <= 9; b++) {
+                    for (let c = 0; c <= 9; c++) {
+                        for (let d = 0; d <= 9; d++) {
+                            possibleGuesses.push([a, b, c, d]);
+                        }
+                    }
+                }
+            }
+        }
+
+        function calculateBestGuess() {
+            if (possibleGuesses.length <= 1) return possibleGuesses[0];
+
+            let bestGuess = null;
+            let minMaxSplit = Infinity;
+
+            if (attemptsCount === 0) {
+                return [1, 1, 2, 2];
+            }
+
+            const candidates = possibleGuesses.length > 100 ? possibleGuesses.filter((_, i) => i % Math.ceil(possibleGuesses.length / 100) === 0) : possibleGuesses;
+
+            for (const candidate of candidates) {
+                let possibleResults = new Map();
+                for (const possibility of possibleGuesses) {
+                    const [bulls, cows] = calculateBullsAndCows(candidate, possibility);
+                    const key = `${bulls},${cows}`;
+                    possibleResults.set(key, (possibleResults.get(key) || 0) + 1);
+                }
+                const maxSplit = Math.max(...possibleResults.values());
+                if (maxSplit < minMaxSplit) {
+                    minMaxSplit = maxSplit;
+                    bestGuess = candidate;
+                }
+            }
+
+            return bestGuess || possibleGuesses[0];
+        }
+
+        function confirmSecret() {
+            const userInputs = [
+                parseInt(document.getElementById('userSecret4').value) || 0,
+                parseInt(document.getElementById('userSecret3').value) || 0,
+                parseInt(document.getElementById('userSecret2').value) || 0,
+                parseInt(document.getElementById('userSecret1').value) || 0
+            ];
+
+            userSecret = userInputs;
+            secretConfirmed = true;
+            document.getElementById('result').innerHTML = 'تم تأكيد الرقم السري. جاري توليد التخمين الذكي الأول...';
+            document.getElementById('confirmBtn').disabled = true;
+            const userBoxes = document.querySelectorAll('#userSecret1, #userSecret2, #userSecret3, #userSecret4');
+            userBoxes.forEach(box => box.disabled = true);
+            if (!timerStarted) {
+                startTimer();
+                timerStarted = true;
+            }
+
+            setTimeout(() => {
+                generateGuess();
+            }, 500);
+        }
+
+        function generateGuess() {
+            if (!secretConfirmed) return;
+            const guess = calculateBestGuess();
+            if (!guess) {
+                aiLost('لا توجد إمكانيات متبقية!');
+                return;
+            }
+
+            document.getElementById('aiGuess1').value = guess[3];
+            document.getElementById('aiGuess2').value = guess[2];
+            document.getElementById('aiGuess3').value = guess[1];
+            document.getElementById('aiGuess4').value = guess[0];
+            attemptsCount++;
+            
+            attemptsHistory.push({ guess: guess, feedback: null });
+            updateAttemptsHistory();
+
+            document.getElementById('result').innerHTML = 'أدخل الإشارات (أي عدد أو فارغ إذا لا يوجد)، ثم اضغط "تحقق واستمر".';
+
+            document.getElementById('feedback').value = '';
+            updateWarningMessage();
+        }
+
+        function calculateBullsAndCows(guess, secret) {
+            let bulls = 0;
+            let cows = 0;
+            let secretFreq = {};
+            let guessFreq = {};
+
+            for (let i = 0; i < 4; i++) {
+                if (guess[i] === secret[i]) bulls++;
+                else {
+                    secretFreq[secret[i]] = (secretFreq[secret[i]] || 0) + 1;
+                    guessFreq[guess[i]] = (guessFreq[guess[i]] || 0) + 1;
+                }
+            }
+
+            for (let num in guessFreq) {
+                if (secretFreq[num]) {
+                    cows += Math.min(guessFreq[num], secretFreq[num]);
+                }
+            }
+
+            return [bulls, cows];
+        }
+
+        function submitFeedback() {
+            if (!secretConfirmed) return;
+            const feedbackText = document.getElementById('feedback').value.trim();
+            const warningDiv = document.getElementById('warning-message');
+            
+            if (!validateFeedbackInput(feedbackText)) {
+                warningDiv.innerHTML = '⚠️ الإشارات يجب أن تكون فقط + أو - (أي عدد حتى 4، أو فارغ). لا تستخدم أحرف أو أرقام أخرى!';
+                warningDiv.classList.add('show');
+                return;
+            } else {
+                warningDiv.classList.remove('show');
+            }
+
+            const cleanedFeedback = feedbackText.replace(/\s/g, '');
+            let bulls = (cleanedFeedback.match(/\+/g) || []).length;
+            let cows = (cleanedFeedback.match(/-/g) || []).length;
+
+            if (cleanedFeedback.length === 0) {
+                bulls = 0;
+                cows = 0;
+            }
+
+            if (attemptsHistory.length > 0) {
+                const lastGuess = attemptsHistory[attemptsHistory.length - 1].guess;
+                const [realBulls, realCows] = calculateBullsAndCows(lastGuess, userSecret);
+                if (bulls !== realBulls || cows !== realCows) {
+                    warningDiv.innerHTML = `⚠️ الإشارات التي أدخلتها غير مطابقة للنتيجة الفعلية. النتيجة الصحيحة هي: ${'+'.repeat(realBulls)}${'-'.repeat(realCows)} (${realBulls} bulls, ${realCows} cows).`;
+                    warningDiv.classList.add('show');
+                    return;
+                } else {
+                    warningDiv.classList.remove('show');
+                }
+            }
+
+            if (attemptsHistory.length > 0) {
+                attemptsHistory[attemptsHistory.length - 1].feedback = cleanedFeedback;
+                updateAttemptsHistory();
+            }
+
+            filterPossibilities(bulls, cows);
+
+            if (bulls === 4) {
+                aiWon();
+                return;
+            } else if (attemptsCount >= 10) {
+                aiLost('تم تخطي عدد المحاولات!');
+                return;
+            } else if (timeLeft <= 0) {
+                aiLost('انتهى الوقت!');
+                return;
+            }
+
+            generateGuess();
+
+            document.getElementById('result').innerHTML = 'تم التحقق. يولد AI تخميناً جديداً...';
+            document.getElementById('feedback').value = '';
+            updateWarningMessage();
+        }
+
+        function filterPossibilities(bulls, cows) {
+            const lastGuess = attemptsHistory[attemptsHistory.length - 1].guess;
+
+            possibleGuesses = possibleGuesses.filter(possibility => {
+                const [b, c] = calculateBullsAndCows(lastGuess, possibility);
+                return b === bulls && c === cows;
+            });
+
+            if (bulls === 0 && cows === 0) {
+                let newForbiddenDigits = new Set(lastGuess);
+                forbiddenDigits = new Set([...forbiddenDigits, ...newForbiddenDigits]);
+                possibleGuesses = possibleGuesses.filter(possibility => {
+                    return !possibility.some(digit => forbiddenDigits.has(digit));
+                });
+            }
+        }
+
+        function aiWon() {
+            document.getElementById('result').innerHTML = 'AI فاز! 🎉 كشف الرقم السري!';
+            revealSecret();
+            secretVisible = true;
+            stopTimer();
+        }
+
+        function aiLost(reason) {
+            document.getElementById('result').innerHTML = `AI خسر! ${reason}`;
+            revealSecret();
+            secretVisible = true;
+            stopTimer();
+        }
+
+        function updateAttemptsHistory() {
+            const historyDiv = document.getElementById('attempts-history');
+            const confirmedAttempts = attemptsHistory.filter(attempt => attempt.feedback !== null);
+            historyDiv.innerHTML = `<h3>تاريخ التخمينات الذكية (عدد التخمينات: ${confirmedAttempts.length}):</h3>`;
+            if (confirmedAttempts.length === 0) {
+                historyDiv.innerHTML += '<p>لا توجد تخمينات مؤكدة بعد.</p>';
+            } else {
+                confirmedAttempts.forEach((attempt) => {
+                    const div = document.createElement('div');
+                    div.className = 'attempt';
+
+                    const guessText = document.createElement('div');
+                    guessText.className = 'guess-text';
+                    guessText.textContent = attempt.guess ? attempt.guess.slice().reverse().join('') : '--';
+                    div.appendChild(guessText);
+
+                    const resultSmall = document.createElement('div');
+                    resultSmall.className = 'result-small';
+                    resultSmall.innerHTML = attempt.feedback.split('').map(char => 
+                        char === '+' ? '<span class="plus">+</span>' : '<span class="minus">-</span>'
+                    ).join('');
+                    div.appendChild(resultSmall);
+
+                    historyDiv.appendChild(div);
+                });
+            }
+        }
+
+        function revealSecret() {
+            const boxes = document.querySelectorAll('#userSecret1, #userSecret2, #userSecret3, #userSecret4');
+            boxes.forEach((box, index) => {
+                box.value = userSecret[index];
+                box.classList.add('revealed');
+            });
+        }
+
+        function hideSecret() {
+            const boxes = document.querySelectorAll('#userSecret1, #userSecret2, #userSecret3, #userSecret4');
+            boxes.forEach(box => {
+                box.value = '?';
+                box.classList.remove('revealed');
+            });
+        }
+
+        function toggleSecret() {
+            if (secretVisible) {
+                hideSecret();
+                secretVisible = false;
+            } else {
+                revealSecret();
+                secretVisible = true;
+            }
+        }
+
+        function resetGame() {
+            userSecret = [];
+            secretConfirmed = false;
+            attemptsCount = 0;
+            attemptsHistory = [];
+            secretVisible = false;
+            timeLeft = 600;
+            timerStarted = false;
+            stopTimer();
+            document.getElementById('result').innerHTML = 'أدخل رقمك السري';
+            document.getElementById('result').classList.remove('success');
+            document.getElementById('timer').classList.remove('time-up');
+            updateAttemptsHistory();
+            generateAllPossibilities();
+            forbiddenDigits = new Set();
+            const aiInputs = document.querySelectorAll('#aiGuess1, #aiGuess2, #aiGuess3, #aiGuess4');
+            aiInputs.forEach(input => input.value = '');
+            document.getElementById('feedback').value = '';
+            updateWarningMessage();
+            document.getElementById('confirmBtn').disabled = false;
+            const userBoxes = document.querySelectorAll('#userSecret1, #userSecret2, #userSecret3, #userSecret4');
+            userBoxes.forEach(box => box.value = '');
+            setActiveInput(document.getElementById('userSecret1'));
+        }
+
+        function enterNumber(num) {
+            if (!activeInput || activeInput.id.includes('ai') || num < 0 || num > 9) return;
+            activeInput.value = num;
+            const nextInput = activeInput.previousElementSibling;
+            if (nextInput && nextInput.tagName === 'INPUT' && nextInput.id.includes('userSecret')) {
+                setActiveInput(nextInput);
+            }
+        }
+
+        function deleteNumber() {
+            if (!activeInput || activeInput.id.includes('ai')) return;
+            activeInput.value = '';
+        }
+
+        function setupInputs() {
+            const inputs = document.querySelectorAll('#userSecret1, #userSecret2, #userSecret3, #userSecret4');
+            inputs.forEach(input => {
+                input.addEventListener('click', function() {
+                    if (!secretConfirmed) setActiveInput(this);
+                });
+            });
+        }
+
+        function setActiveInput(input) {
+            const inputs = document.querySelectorAll('input:not([type="number"]):not(#feedback)');
+            inputs.forEach(inp => inp.classList.remove('active'));
+            input.classList.add('active');
+            activeInput = input;
+        }
+
+        function setupDragging() {
+            const pad = document.getElementById('numberPad');
+            pad.addEventListener('mousedown', startDrag);
+            pad.addEventListener('touchstart', (e) => startDrag(e.touches[0]));
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', (e) => drag(e.touches[0]), { passive: false });
+            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('touchend', stopDrag);
+        }
+
+        function startDrag(e) {
+            isDragging = true;
+            const rect = e.currentTarget.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+            e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            const pad = document.getElementById('numberPad');
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const padWidth = pad.offsetWidth;
+            const padHeight = pad.offsetHeight;
+
+            let newLeft = e.clientX - offsetX;
+            let newTop = e.clientY - offsetY;
+            newLeft = Math.max(10, Math.min(newLeft, viewportWidth - padWidth - 10));
+            newTop = Math.max(10, Math.min(newTop, viewportHeight - padHeight - 10));
+
+            pad.style.left = newLeft + 'px';
+            pad.style.top = newTop + 'px';
+            pad.style.transform = 'translate(0, 0)';
+            e.preventDefault();
+        }
+
+        function stopDrag() {
+            isDragging = false;
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    aiLost('انتهى الوقت!');
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timerDiv = document.getElementById('timer');
+            timerDiv.textContent = `الوقت المتبقي: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            if (timeLeft <= 60) {
+                timerDiv.classList.add('time-up');
+            }
+        }
+
+        function setupFeedbackValidation() {
+            const feedbackTextarea = document.getElementById('feedback');
+            feedbackTextarea.addEventListener('input', updateWarningMessage);
+        }
+
+        window.onload = function() {
+            setupInputs();
+            setActiveInput(document.getElementById('userSecret1'));
+            setupDragging();
+            setupFeedbackValidation();
+            generateAllPossibilities();
+        };
+    </script>
+</body>
+</html>
